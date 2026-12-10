@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "PrivateUserAccount": {
+      "title": "PrivateUserAccount",
+      "description": "Owner-only private user account settings and email (PII isolated from public profiles).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "username": { "type": "string", "description": "Lowercase alphanumeric handle (3-24 chars)." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Optional email address stored privately." },
+        "favoriteLeagueId": { "type": "string", "description": "Preferred football league ID." },
+        "preferredLanguage": { "type": "string", "enum": ["en", "am"], "description": "Preferred UI language code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public predictor profile and weekly/monthly leaderboard standing (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the predictor." },
+        "username": { "type": "string", "description": "Public lowercase handle (3-24 chars)." },
+        "displayName": { "type": "string", "description": "Public display name." },
+        "bio": { "type": "string", "description": "Optional predictor bio." },
+        "favoriteClub": { "type": "string", "description": "Optional favorite football club." },
+        "favoriteLeagueId": { "type": "string", "description": "Optional favorite football league ID." },
+        "avatarUrl": { "type": "string", "description": "Optional avatar URL, preset key, or compressed data URI." },
+        "weeklyPoints": { "type": "integer", "description": "Weekly prediction XP." },
+        "monthlyPoints": { "type": "integer", "description": "Monthly prediction XP." },
+        "totalPredictions": { "type": "integer", "description": "Total free predictions submitted." },
+        "postsCount": { "type": "integer", "description": "Total community posts authored." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Visibility marker for public leaderboard queries." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "weeklyPoints", "monthlyPoints", "totalPredictions", "postsCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "MatchPrediction": {
+      "title": "MatchPrediction",
+      "description": "Free pre-match score prediction submitted by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "matchId": { "type": "string", "description": "Sample fixture identifier." },
+        "leagueId": { "type": "string", "description": "League identifier." },
+        "leagueName": { "type": "string", "description": "Display name of the league." },
+        "homeTeam": { "type": "string", "description": "Home club name." },
+        "awayTeam": { "type": "string", "description": "Away club name." },
+        "kickoffLabel": { "type": "string", "description": "Scheduled kickoff label." },
+        "predictedHomeScore": { "type": "integer", "description": "Predicted home goals (0..20)." },
+        "predictedAwayScore": { "type": "integer", "description": "Predicted away goals (0..20)." },
+        "note": { "type": "string", "description": "Optional tactical note." },
+        "status": { "type": "string", "enum": ["SUBMITTED"], "description": "Prediction submission state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "matchId", "leagueId", "leagueName", "homeTeam", "awayTeam", "kickoffLabel", "predictedHomeScore", "predictedAwayScore", "status", "createdAt", "updatedAt"]
+    },
+    "LikedPostMarker": {
+      "title": "LikedPostMarker",
+      "description": "Owner-scoped marker recording that a user liked a specific community post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "postId": { "type": "string", "description": "Liked community post ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public football community discussion post.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "Author UID." },
+        "authorUsername": { "type": "string", "description": "Author lowercase handle." },
+        "authorName": { "type": "string", "description": "Author display name." },
+        "authorAvatarUrl": { "type": "string", "description": "Optional author avatar URL or preset." },
+        "leagueId": { "type": "string", "description": "League category tag." },
+        "title": { "type": "string", "description": "Post headline." },
+        "content": { "type": "string", "description": "Post discussion body." },
+        "matchTag": { "type": "string", "description": "Optional match label." },
+        "likesCount": { "type": "integer", "description": "Total likes count." },
+        "commentsCount": { "type": "integer", "description": "Total comments count." },
+        "lastCommentId": { "type": "string", "description": "Optional ID of most recent comment for atomic count updates." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Visibility marker for community queries." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["authorId", "authorName", "leagueId", "title", "content", "likesCount", "commentsCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Parent post ID." },
+        "authorId": { "type": "string", "description": "Comment author UID." },
+        "authorUsername": { "type": "string", "description": "Comment author lowercase handle." },
+        "authorName": { "type": "string", "description": "Comment author display name." },
+        "authorAvatarUrl": { "type": "string", "description": "Optional comment author avatar URL or preset." },
+        "text": { "type": "string", "description": "Comment body." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Visibility marker for comment queries." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "visibility", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUserAccount" },
+      "description": "Private user settings and PII."
+    },
+    "/users/{userId}/predictions/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchPrediction" },
+      "description": "User's free match score predictions."
+    },
+    "/users/{userId}/liked_posts/{postId}": {
+      "schema": { "$ref": "#/entities/LikedPostMarker" },
+      "description": "User's liked post markers for real-time like state."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public predictor profile and leaderboard standing."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public community discussion posts."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on a community post."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Weekend Win",
+  "description": "Free football match predictions, community posts, and weekly/monthly leaderboards with English and Amharic support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

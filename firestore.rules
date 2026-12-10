@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.size() >= 3 && username.size() <= 24 && username.matches('^[a-z0-9_]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPrivateUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('username' in data) || isValidUsername(data.username)) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.preferredLanguage in ['en', 'am'] &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('favoriteLeagueId' in data) || (data.favoriteLeagueId is string && data.favoriteLeagueId.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('username' in data) || isValidUsername(data.username)) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('favoriteClub' in data) || (data.favoriteClub is string && data.favoriteClub.size() <= 50)) &&
+             (!('favoriteLeagueId' in data) || (data.favoriteLeagueId is string && data.favoriteLeagueId.size() <= 40)) &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 60000)) &&
+             data.weeklyPoints is int && data.weeklyPoints >= 0 && data.weeklyPoints <= 100000 &&
+             data.monthlyPoints is int && data.monthlyPoints >= 0 && data.monthlyPoints <= 1000000 &&
+             data.totalPredictions is int && data.totalPredictions >= 0 && data.totalPredictions <= 100000 &&
+             data.postsCount is int && data.postsCount >= 0 && data.postsCount <= 100000 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrediction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.matchId is string && data.matchId.size() >= 1 && data.matchId.size() <= 64 &&
+             data.leagueId is string && data.leagueId.size() >= 1 && data.leagueId.size() <= 40 &&
+             data.leagueName is string && data.leagueName.size() >= 1 && data.leagueName.size() <= 60 &&
+             data.homeTeam is string && data.homeTeam.size() >= 1 && data.homeTeam.size() <= 60 &&
+             data.awayTeam is string && data.awayTeam.size() >= 1 && data.awayTeam.size() <= 60 &&
+             data.kickoffLabel is string && data.kickoffLabel.size() >= 1 && data.kickoffLabel.size() <= 60 &&
+             data.predictedHomeScore is int && data.predictedHomeScore >= 0 && data.predictedHomeScore <= 20 &&
+             data.predictedAwayScore is int && data.predictedAwayScore >= 0 && data.predictedAwayScore <= 20 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 160)) &&
+             data.status == 'SUBMITTED' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLikedPostMarker(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.postId is string && data.postId.size() >= 1 && data.postId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             (!('authorUsername' in data) || isValidUsername(data.authorUsername)) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 60000)) &&
+             data.leagueId is string && data.leagueId.size() >= 1 && data.leagueId.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+             (!('matchTag' in data) || (data.matchTag is string && data.matchTag.size() <= 80)) &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000 &&
+             data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 1000000 &&
+             (!('lastCommentId' in data) || (data.lastCommentId is string && isValidId(data.lastCommentId))) &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return data.postId is string && data.postId.size() >= 1 && data.postId.size() <= 128 &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             (!('authorUsername' in data) || isValidUsername(data.authorUsername)) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 60000)) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. Private User Account (PII isolated)
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'displayName', 'email', 'favoriteLeagueId', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       isValidPrivateUser(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidPrivateUser(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'email', 'favoriteLeagueId', 'preferredLanguage', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // User's Free Predictions Subcollection
+      match /predictions/{matchId} {
+        allow get: if isValidId(matchId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isSignedIn() &&
+                         isValidId(matchId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().matchId == matchId &&
+                         incoming().keys().hasAll(['userId', 'matchId', 'leagueId', 'leagueName', 'homeTeam', 'awayTeam', 'kickoffLabel', 'predictedHomeScore', 'predictedAwayScore', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'matchId', 'leagueId', 'leagueName', 'homeTeam', 'awayTeam', 'kickoffLabel', 'predictedHomeScore', 'predictedAwayScore', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidPrediction(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(matchId) &&
+                         isValidPrediction(incoming()) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().matchId == existing().matchId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['predictedHomeScore', 'predictedAwayScore', 'note', 'updatedAt']);
+        allow delete: if isValidId(matchId) && isOwner(userId);
+      }
+
+      // User's Liked Post Markers Subcollection
+      match /liked_posts/{postId} {
+        allow get: if isValidId(postId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         isValidLikedPostMarker(incoming()) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isOwner(userId);
+      }
+    }
+
+    // 2. Public Profiles & Weekly/Monthly Leaderboard (no PII)
+    match /public_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'weeklyPoints', 'monthlyPoints', 'totalPredictions', 'postsCount', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'displayName', 'bio', 'favoriteClub', 'favoriteLeagueId', 'avatarUrl', 'weeklyPoints', 'monthlyPoints', 'totalPredictions', 'postsCount', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidPublicProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidPublicProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'bio', 'favoriteClub', 'favoriteLeagueId', 'avatarUrl', 'weeklyPoints', 'monthlyPoints', 'totalPredictions', 'postsCount', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Community Posts & Comments
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().likesCount == 0 &&
+                       incoming().commentsCount == 0 &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'leagueId', 'title', 'content', 'likesCount', 'commentsCount', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorUsername', 'authorName', 'authorAvatarUrl', 'leagueId', 'title', 'content', 'matchTag', 'likesCount', 'commentsCount', 'lastCommentId', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidPost(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Author edits post content
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'leagueId', 'matchTag', 'updatedAt'])) ||
+                         // Action 2: Atomic Like (+1) paired with user liked_posts marker
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          incoming().likesCount == existing().likesCount + 1 &&
+                          !exists(/databases/$(database)/documents/users/$(request.auth.uid)/liked_posts/$(postId)) &&
+                          existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/liked_posts/$(postId))) ||
+                         // Action 3: Atomic Unlike (-1) paired with deleting user liked_posts marker
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          incoming().likesCount == existing().likesCount - 1 &&
+                          exists(/databases/$(database)/documents/users/$(request.auth.uid)/liked_posts/$(postId)) &&
+                          !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/liked_posts/$(postId))) ||
+                         // Action 4: Atomic Comment (+1) paired with creating comment document
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt']) &&
+                          incoming().commentsCount == existing().commentsCount + 1 &&
+                          ('lastCommentId' in incoming()) &&
+                          isValidId(incoming().lastCommentId) &&
+                          !exists(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId)) &&
+                          existsAfter(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId))) ||
+                         // Action 5: Atomic Comment Delete (-1) paired with deleting author's own comment
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt']) &&
+                          existing().commentsCount > 0 &&
+                          incoming().commentsCount == existing().commentsCount - 1 &&
+                          ('lastCommentId' in incoming()) &&
+                          isValidId(incoming().lastCommentId) &&
+                          exists(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId)) &&
+                          get(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId)).data.authorId == request.auth.uid &&
+                          !existsAfter(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId)))
+                       );
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().visibility == 'PUBLIC';
+        allow list: if isSignedIn() && isValidId(postId) && existing().visibility == 'PUBLIC';
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().postId == postId &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'text', 'visibility', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorUsername', 'authorName', 'authorAvatarUrl', 'text', 'visibility', 'createdAt']) &&
+                         isValidComment(incoming()) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}
